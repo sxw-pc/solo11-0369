@@ -105,6 +105,8 @@ class VerticalTests(InMemory, unittest.TestCase):
                 c.policy(**policy)
                 self.assertEqual(c.allocate(actor='policy')['code'], 'unauthorized')
                 outcome = c.call('allocate', **input_data)
+                persisted = {row['usage']: row['covered'] for row in projection(db, 'coverage')}
+                self.assertEqual(persisted, covered(outcome))
                 results[mode] = (outcome, projection(db, 'lots'), projection(db, 'usage_revisions'),
                                  projection(db, 'exchange_transfers'))
         self.assertEqual(results['ranked'][1:], results['protected'][1:])
@@ -133,4 +135,5 @@ class VerticalTests(InMemory, unittest.TestCase):
         lineage_result = lineage(self.db, 'compute', 'contract', 2)
         self.assertEqual(lineage_result['units'], 8)
         self.assertEqual([fragment['scope'] for fragment in lineage_result['fragments']], ['beta'] * 3)
+
 

@@ -67,3 +67,24 @@ class MatchingTests(unittest.TestCase):
         plan = Matching({'a': 3_000_000, 'b': 2_000_000}, {'lot': 4_000_000}, {'a': ['lot'], 'b': ['lot']})
         self.assertEqual((plan.cover('a'), plan.cover('b')), (3_000_000, 1_000_000))
         self.assertEqual(plan.remaining, {'lot': 0})
+
+    def test_ranked_winners_match_lexicographic_reference_with_unequal_demand(self):
+        rng = random.Random(73)
+        for sample in range(100):
+            order = ['tenant2', 'tenant1', 'tenant3']
+            demand = {tenant: rng.randint(0, 3) for tenant in order}
+            capacity = {f'lot{i}': rng.randint(0, 2) for i in range(3)}
+            graph = {tenant: [lot for lot in capacity if rng.choice((False, True))] for tenant in order}
+            choices = [[None, *(tenant for tenant in order if lot in graph[tenant])]
+                       for lot, amount in capacity.items() for _ in range(amount)]
+            feasible = []
+            for distribution in product(*choices):
+                counts = tuple(distribution.count(tenant) for tenant in order)
+                if all(count <= demand[tenant] for tenant, count in zip(order, counts)):
+                    feasible.append(counts)
+            winner = max(feasible, key=lambda counts: (sum(counts), counts))
+            plan = Matching(demand, capacity, graph)
+            for tenant in order:
+                plan.cover(tenant)
+            with self.subTest(sample=sample):
+                self.assertEqual(tuple(plan.received[tenant] for tenant in order), winner)
