@@ -1,4 +1,5 @@
 """Size and region exchange from a fixed purchased lot into a term-bound child."""
+from . import commitments
 from .catalog import offer_row
 from .portfolio import MAX_COUNT, MAX_SLOT, MAX_UNITS, opens_at, portfolio_row
 from .purchases import lot_exists, lot_row, transfers
@@ -93,6 +94,7 @@ def accept(db, state, exchange, child, authorization):
                 proposal['units'], proposal['effective'], source['expires'], source['lot']))
     db.execute('INSERT INTO exchange_transfers VALUES (?, ?, ?, ?, ?, ?, ?)',
                (portfolio, exchange, source['lot'], child, proposal['units'], proposal['effective'], authorization))
+    commitments.guard_exchange(db, portfolio, proposal['effective'])
     db.execute("UPDATE exchange_requests SET state='approved' WHERE portfolio=? AND exchange=?", (portfolio, exchange))
     return result('exchange_approved', exchange=exchange, child=child, units=proposal['units'],
                   effective=proposal['effective'], expires=source['expires'], uncommitted=free - proposal['units'])

@@ -1,5 +1,5 @@
 """Map original commands to the business handlers for use by CLI and audit."""
-from . import allocation, batches, catalog, exchange, policies, portfolio, purchases, usage
+from . import allocation, batches, catalog, commitments, exchange, policies, portfolio, purchases, usage
 
 HANDLERS = {
     'register-portfolio': portfolio.register,
@@ -15,6 +15,7 @@ HANDLERS = {
     'record-usage': usage.record,
     'void-usage': usage.void,
     'issue-policy': policies.issue,
+    'issue-coverage': commitments.issue,
     'allocate': allocation.allocate,
     'allocate-guarded': allocation.allocate_guarded,
 }

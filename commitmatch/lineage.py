@@ -1,4 +1,5 @@
 """Inspect recurring purchased capacity as it moves among exchange descendants."""
+from . import commitments
 from .purchases import balances
 from .portfolio import MAX_SLOT, portfolio_row
 from .validation import ident, integer, one, result, rows
@@ -20,9 +21,12 @@ def lineage(db, portfolio, purchase, slot):
     moves = rows(db, 'SELECT x.exchange, x.effective, x.source, x.child, x.units FROM exchange_transfers x '
                  'JOIN lots l ON l.portfolio=x.portfolio AND l.lot=x.child WHERE x.portfolio=? AND l.purchase=? '
                  'ORDER BY x.effective, x.exchange', (portfolio, purchase))
+    promises = commitments.purchase_promises(db, portfolio, lot_objects, slot)
     total = sum(fragment['units'] for fragment in fragments)
     expected = origin['units'] if entry['start_slot'] <= slot < entry['end_slot'] else 0
     used = sum(fragment['assigned'] for fragment in fragments)
+    delivered = sum(promise['settled_units'] for promise in promises)
     return result('lineage', purchase=purchase, root=origin['lot'], slot=slot, in_term=bool(expected),
                   closed=slot < state['next_slot'], units=total, allocated=used, expected_units=expected,
-                  conservation=total == expected, fragments=fragments, exchanges=moves)
+                  conservation=total == expected, fragments=fragments, exchanges=moves,
+                  commitments=promises, committed_units=delivered)

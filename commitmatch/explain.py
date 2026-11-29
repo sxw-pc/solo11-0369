@@ -26,7 +26,7 @@ def closed_evidence(db, portfolio, slot, usage):
     run = db.execute('SELECT policy, fingerprint FROM allocation_runs WHERE portfolio=? AND slot=?',
                      (portfolio, slot)).fetchone()
     require(run is not None, 'closed_slot_evidence_missing')
-    entry = db.execute('SELECT usage, usage_revision AS revision, demanded, covered, reason FROM coverage '
+    entry = db.execute('SELECT usage, usage_revision AS revision, demanded, covered, committed, reason FROM coverage '
                        'WHERE portfolio=? AND slot=? AND usage=?', (portfolio, slot, usage)).fetchone()
     require(entry is not None, 'closed_usage_coverage_missing')
     allocations = rows(db, 'SELECT usage, lot, units FROM allocations WHERE portfolio=? AND slot=? ORDER BY usage, lot',

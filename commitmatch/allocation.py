@@ -2,6 +2,7 @@
 from .planning import plan
 from .policies import at_slot
 from .portfolio import opens_at, portfolio_row
+from .store import encode
 from .validation import fields, integer, principal, require, result
 
 
@@ -22,11 +23,14 @@ def save(db, portfolio, slot, record):
     db.execute('INSERT INTO allocation_runs VALUES (?, ?, ?, ?, ?, ?, ?)',
                (portfolio, slot, record['policy'], record['fingerprint'], record['covered'],
                 record['uncovered'], record['available']))
-    db.executemany('INSERT INTO coverage VALUES (?, ?, ?, ?, ?, ?, ?)',
-                   [(portfolio, slot, r['usage'], r['revision'], r['demanded'], r['covered'], r['reason'])
-                    for r in record['coverage']])
+    db.executemany('INSERT INTO coverage VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+                   [(portfolio, slot, r['usage'], r['revision'], r['demanded'], r['covered'], r['reason'],
+                     r['committed']) for r in record['coverage']])
     db.executemany('INSERT INTO allocations VALUES (?, ?, ?, ?, ?)',
                    [(portfolio, slot, r['usage'], r['lot'], r['units']) for r in record['allocations']])
+    db.executemany('INSERT INTO commitment_settlements VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+                   [(portfolio, slot, r['commitment'], r['tenant'], r['promised'], r['covered'], r['released'],
+                     encode(r['allocations'])) for r in record['commitments']])
     db.executemany('INSERT INTO lot_retirements VALUES (?, ?, ?, ?, ?)',
                    [(portfolio, r['lot'], slot, r['remaining_capacity'], r['used_on_last_slot'])
                     for r in record['retiring']])

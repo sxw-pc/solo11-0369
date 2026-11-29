@@ -154,6 +154,7 @@ CREATE TABLE IF NOT EXISTS coverage (
     demanded INTEGER NOT NULL,
     covered INTEGER NOT NULL,
     reason TEXT NOT NULL,
+    committed INTEGER NOT NULL DEFAULT 0,
     PRIMARY KEY (portfolio, slot, usage),
     FOREIGN KEY (portfolio, slot) REFERENCES allocation_runs,
     FOREIGN KEY (portfolio, usage, usage_revision) REFERENCES usage_revisions
@@ -195,4 +196,38 @@ CREATE TABLE IF NOT EXISTS exchange_batch_members (
     UNIQUE (portfolio, exchange),
     FOREIGN KEY (portfolio, batch) REFERENCES exchange_batches,
     FOREIGN KEY (portfolio, exchange) REFERENCES exchange_transfers
+);
+
+CREATE TABLE IF NOT EXISTS coverage_commitments (
+    portfolio TEXT NOT NULL REFERENCES portfolios,
+    commitment TEXT NOT NULL,
+    tenant TEXT NOT NULL,
+    offer TEXT NOT NULL,
+    units INTEGER NOT NULL CHECK (units > 0),
+    start_slot INTEGER NOT NULL,
+    end_slot INTEGER NOT NULL CHECK (end_slot > start_slot),
+    guarantee TEXT NOT NULL CHECK (guarantee IN ('fixed','substitutable')),
+    sources TEXT NOT NULL,
+    order_reference TEXT NOT NULL,
+    authorization TEXT NOT NULL,
+    evidence TEXT NOT NULL,
+    PRIMARY KEY (portfolio, commitment),
+    UNIQUE (portfolio, order_reference),
+    UNIQUE (portfolio, authorization),
+    FOREIGN KEY (portfolio, tenant) REFERENCES usage_meters,
+    FOREIGN KEY (portfolio, offer) REFERENCES catalog_offers
+);
+
+CREATE TABLE IF NOT EXISTS commitment_settlements (
+    portfolio TEXT NOT NULL,
+    slot INTEGER NOT NULL,
+    commitment TEXT NOT NULL,
+    tenant TEXT NOT NULL,
+    promised INTEGER NOT NULL,
+    covered INTEGER NOT NULL,
+    released INTEGER NOT NULL,
+    allocations TEXT NOT NULL,
+    PRIMARY KEY (portfolio, slot, commitment),
+    FOREIGN KEY (portfolio, slot) REFERENCES allocation_runs,
+    FOREIGN KEY (portfolio, commitment) REFERENCES coverage_commitments
 );

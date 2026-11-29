@@ -34,6 +34,7 @@ Every command gets a stable request ID. Exact retries return the first recorded 
 | `record-usage` | metered tenant's reporter | `usage`, `expected_revision`, `slot`, `tenant`, `offer`, `count`, `evidence` |
 | `void-usage` | metered tenant's reporter | `usage`, `expected_revision`, `evidence` |
 | `issue-policy` | policy owner | `expected_revision`, `effective`, `mode`, `priorities`, `floors`, `evidence` |
+| `issue-coverage` | policy owner | `commitment`, `tenant`, `offer`, `units`, `start`, `end`, `guarantee`, `sources`, `order`, `authorization`, `evidence` |
 | `allocate` | allocator | `slot`, `expected_policy` |
 | `allocate-guarded` | allocator | allocation fields plus preview `fingerprint` |
 
@@ -46,6 +47,17 @@ Exchange proposals name quantities in source and destination instance counts. Th
 Approval and proposal are separate events. Approval rechecks the still-open slot and all already-promised source capacity, including approvals effective later in the term. The source lot starts losing the exchanged units at the effective slot, when an equal child right becomes active. This permits independent approval ordering while maintaining conservation at every slot. A child can be exchanged again after it becomes eligible. Approved exchanges are immutable. The purchaser can cancel pending requests.
 
 An exchange batch is an array of two to 64 `{ "exchange": "request-id", "child": "new-lot-id" }` entries with one independent authorization. All members commit in one transaction. If a leg is stale or overdraws a source, the batch refusal names that leg and restores the pending state of the earlier legs. Distinct child IDs preserve clear lineage. `lineage PORTFOLIO PURCHASE SLOT` shows root and descendant capacity, resolved assignments, independently recorded transfers, and a normalized total against the original term.
+
+## Cross-slot coverage commitments
+
+`issue-coverage` lets the policy owner reserve a tenant's coverage across a contiguous span of still-open slots. The promise names the tenant, the offer its usage will report against, a per-slot `units` amount, and `sources` (one or more purchased or child lots). It also persists a `guarantee` contract that exchange approval later honours:
+
+- `fixed` — only the named `sources` and their exchange descendants may settle the promise. An exchange that leaves any covered slot short is refused.
+- `substitutable` — coverage may be re-found in any eligible right of the offer's region. An exchange is allowed only when the remaining eligible rights still settle the promise in every covered slot from the exchange onwards.
+
+Signing checks the whole promised span against every existing commitment. Per-slot balances already include signed-but-not-yet-effective exchanges, so a pending approval is part of the decision. If any slot cannot carry every promise at once the entire request is refused with `commitment_slots_unsupported` and nothing is written; existing commitments and exchanges are untouched. Promises may only start at or after the allocation frontier, so a finalized slot cannot be rewritten.
+
+Settlement runs before the signed policy. Each commitment first covers only the usage actually reported for its tenant and offer; the unused remainder is released in that slot and never carried over. The signed policy then allocates the residual from what is left. `allocation_runs` gains a `commitments` summary, `coverage` records the committed portion of each usage, and `commitment_settlements` persists each promise's covered and released units plus the lot allocations that satisfied it. `lineage PORTFOLIO PURCHASE SLOT` lists the commitments naming that purchase and the units settled through the slot, so the three quantities can be recomputed from the close records and rights lineage.
 
 ## Allocation and expiry
 
